@@ -11,6 +11,7 @@ use CloudStorageGateway\ObjectInfo;
 use GuzzleHttp\Psr7\Response;
 use CloudStorageGateway\S3Driver;
 use Mockery as m;
+use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\PreserveGlobalState;
 
@@ -18,6 +19,8 @@ use PHPUnit\Framework\Attributes\PreserveGlobalState;
 #[PreserveGlobalState(true)]
 class S3DriverTest extends \PHPUnit\Framework\TestCase
 {
+    use MockeryPHPUnitIntegration;
+
     private $s3ClientMock;
 
     private function getDriver()
@@ -202,6 +205,156 @@ class S3DriverTest extends \PHPUnit\Framework\TestCase
         $this->expectException(DriverException::class);
         $this->expectExceptionCode(0);
         $driver->copyObject("fromBucket", "from/key", "toBucket", "to/key");
+    }
+
+    public function testPutObjectFromStringUploadsPrivateObjectWithoutContentTypeByDefault()
+    {
+        $this->s3ClientMock
+           ->shouldReceive('putObject')
+           ->once()
+           ->with(['Body' => "data", 'Bucket' => "bucket", 'Key' => "key", 'ACL' => 'private'])
+           ->andReturn([]);
+
+        $driver = $this->getDriver();
+        $this->assertEquals(true, $driver->putObjectFromString("data", "bucket", "key"));
+    }
+
+    public function testPutObjectFromStringSetsContentType()
+    {
+        $this->s3ClientMock
+           ->shouldReceive('putObject')
+           ->once()
+           ->with(['Body' => "data", 'Bucket' => "bucket", 'Key' => "key", 'ACL' => 'private', 'ContentType' => "text/plain"])
+           ->andReturn([]);
+
+        $driver = $this->getDriver();
+        $this->assertEquals(true, $driver->putObjectFromString("data", "bucket", "key", "text/plain"));
+    }
+
+    public function testPutObjectFromStringOmitsEmptyContentType()
+    {
+        $this->s3ClientMock
+           ->shouldReceive('putObject')
+           ->once()
+           ->with(['Body' => "data", 'Bucket' => "bucket", 'Key' => "key", 'ACL' => 'private'])
+           ->andReturn([]);
+
+        $driver = $this->getDriver();
+        $this->assertEquals(true, $driver->putObjectFromString("data", "bucket", "key", ""));
+    }
+
+    public function testPutObjectFromStringUploadsPublicObjectOnlyWhenIsPublicIsTrue()
+    {
+        $this->s3ClientMock
+           ->shouldReceive('putObject')
+           ->once()
+           ->with(['Body' => "data", 'Bucket' => "bucket", 'Key' => "key", 'ACL' => 'public-read'])
+           ->andReturn([]);
+
+        $this->s3ClientMock
+           ->shouldReceive('putObject')
+           ->once()
+           ->with(['Body' => "data", 'Bucket' => "bucket", 'Key' => "key", 'ACL' => 'private'])
+           ->andReturn([]);
+
+        $driver = $this->getDriver();
+        $this->assertEquals(true, $driver->putObjectFromString("data", "bucket", "key", null, true));
+        $this->assertEquals(true, $driver->putObjectFromString("data", "bucket", "key", null, false));
+    }
+
+    public function testPutObjectFromStringThrowsDriverExceptionOnS3Failure()
+    {
+        $s3Exception = new S3Exception("access denied", new Command("putObject"), ['response' => new Response(403)]);
+
+        $this->s3ClientMock
+           ->shouldReceive('putObject')
+           ->once()
+           ->andThrow($s3Exception);
+
+        $driver = $this->getDriver();
+
+        try {
+            $driver->putObjectFromString("data", "bucket", "key");
+            $this->fail("Expected DriverException");
+        } catch(DriverException $e) {
+            $this->assertEquals(403, $e->getCode());
+            $this->assertSame($s3Exception, $e->getPrevious());
+        }
+    }
+
+    public function testPutObjectFromFileUploadsPrivateObjectWithoutContentTypeByDefault()
+    {
+        $this->s3ClientMock
+           ->shouldReceive('putObject')
+           ->once()
+           ->with(['Bucket' => "bucket", 'Key' => "key", 'SourceFile' => "/path/to/file", 'ACL' => 'private'])
+           ->andReturn([]);
+
+        $driver = $this->getDriver();
+        $this->assertEquals(true, $driver->putObjectFromFile("/path/to/file", "bucket", "key"));
+    }
+
+    public function testPutObjectFromFileSetsContentType()
+    {
+        $this->s3ClientMock
+           ->shouldReceive('putObject')
+           ->once()
+           ->with(['Bucket' => "bucket", 'Key' => "key", 'SourceFile' => "/path/to/file", 'ACL' => 'private', 'ContentType' => "image/png"])
+           ->andReturn([]);
+
+        $driver = $this->getDriver();
+        $this->assertEquals(true, $driver->putObjectFromFile("/path/to/file", "bucket", "key", "image/png"));
+    }
+
+    public function testPutObjectFromFileOmitsEmptyContentType()
+    {
+        $this->s3ClientMock
+           ->shouldReceive('putObject')
+           ->once()
+           ->with(['Bucket' => "bucket", 'Key' => "key", 'SourceFile' => "/path/to/file", 'ACL' => 'private'])
+           ->andReturn([]);
+
+        $driver = $this->getDriver();
+        $this->assertEquals(true, $driver->putObjectFromFile("/path/to/file", "bucket", "key", ""));
+    }
+
+    public function testPutObjectFromFileUploadsPublicObjectOnlyWhenIsPublicIsTrue()
+    {
+        $this->s3ClientMock
+           ->shouldReceive('putObject')
+           ->once()
+           ->with(['Bucket' => "bucket", 'Key' => "key", 'SourceFile' => "/path/to/file", 'ACL' => 'public-read'])
+           ->andReturn([]);
+
+        $this->s3ClientMock
+           ->shouldReceive('putObject')
+           ->once()
+           ->with(['Bucket' => "bucket", 'Key' => "key", 'SourceFile' => "/path/to/file", 'ACL' => 'private'])
+           ->andReturn([]);
+
+        $driver = $this->getDriver();
+        $this->assertEquals(true, $driver->putObjectFromFile("/path/to/file", "bucket", "key", null, true));
+        $this->assertEquals(true, $driver->putObjectFromFile("/path/to/file", "bucket", "key", null, false));
+    }
+
+    public function testPutObjectFromFileThrowsDriverExceptionOnS3Failure()
+    {
+        $s3Exception = new S3Exception("access denied", new Command("putObject"), ['response' => new Response(403)]);
+
+        $this->s3ClientMock
+           ->shouldReceive('putObject')
+           ->once()
+           ->andThrow($s3Exception);
+
+        $driver = $this->getDriver();
+
+        try {
+            $driver->putObjectFromFile("/path/to/file", "bucket", "key");
+            $this->fail("Expected DriverException");
+        } catch(DriverException $e) {
+            $this->assertEquals(403, $e->getCode());
+            $this->assertSame($s3Exception, $e->getPrevious());
+        }
     }
 
 }
