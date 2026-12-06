@@ -34,7 +34,7 @@ The package isn't published on Packagist, so add this repository to your project
 Then require it:
 
 ```sh
-composer require aautar/cloud-storage-gateway:^2.0
+composer require aautar/cloud-storage-gateway:^4.0
 ```
 
 ## Usage
@@ -95,7 +95,7 @@ All methods are available on `Gateway` (and on every `Driver`).
 | `copyObject($fromBucket, $fromKey, $toBucket, $toKey)` | `bool` | |
 | `deleteObject($bucket, $key)` | `bool` | |
 
-`getObjectPresignedURL()` was called `getObjectAuthenticatedURL()` before 3.0. `Gateway` still has `getObjectAuthenticatedURL()` as a deprecated alias, which will be removed in the next major version. `Driver` implementations must use the new name.
+`getObjectPresignedURL()` was called `getObjectAuthenticatedURL()` before 4.0. `Gateway` still has `getObjectAuthenticatedURL()` as a deprecated alias, which will be removed in the next major version. `Driver` implementations must use the new name.
 
 ### Errors
 
