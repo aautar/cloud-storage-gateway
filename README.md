@@ -108,6 +108,7 @@ A missing object is reported through the return value (`null` / `false`), as not
 | Method | Notes |
 |--------|-------|
 | `setContentDisposition(string $contentDisposition)` | Value of the `Content-Disposition` response header, e.g. `attachment; filename="report.pdf"` to download under that name, or `inline` to display in the browser. With S3 this is sent as `ResponseContentDisposition` and is covered by the URL's signature. |
+| `setContentType(string $contentType)` | Value of the `Content-Type` response header, e.g. `text/plain` to show a file as text. Overrides the content type stored on the object; usually that stored type is what you want, so set this only when it isn't. With S3 this is sent as `ResponseContentType` and is covered by the URL's signature. |
 
 Options that aren't set leave the response unchanged.
 
