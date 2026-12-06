@@ -143,7 +143,7 @@ class S3Driver implements Driver
     /**
      * @throws DriverException
      */
-    public function getObjectAuthenticatedURL(string $bucket, string $key, int $lifetimeSec=300, ?GetURLOptions $options = null): string
+    public function getObjectPresignedURL(string $bucket, string $key, int $lifetimeSec=300, ?GetURLOptions $options = null): string
     {
         $additionalCommandArgs = [];
 

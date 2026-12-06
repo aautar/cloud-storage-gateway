@@ -43,9 +43,18 @@ class Gateway
     /**
      * @throws DriverException
      */
+    public function getObjectPresignedURL(string $bucket, string $key, int $lifetimeSec=300, ?GetURLOptions $options = null): string
+    {
+        return $this->driver->getObjectPresignedURL($bucket, $key, $lifetimeSec, $options);
+    }
+
+    /**
+     * @deprecated Use getObjectPresignedURL() instead; will be removed in the next major version.
+     * @throws DriverException
+     */
     public function getObjectAuthenticatedURL(string $bucket, string $key, int $lifetimeSec=300, ?GetURLOptions $options = null): string
     {
-        return $this->driver->getObjectAuthenticatedURL($bucket, $key, $lifetimeSec, $options);
+        return $this->getObjectPresignedURL($bucket, $key, $lifetimeSec, $options);
     }
 
     /**

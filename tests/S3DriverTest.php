@@ -124,7 +124,7 @@ class S3DriverTest extends \PHPUnit\Framework\TestCase
 
     }
 
-    public function testGetObjectAuthenticatedURLWithoutOptionsReturnsPresignedURL()
+    public function testGetObjectPresignedURLWithoutOptionsReturnsPresignedURL()
     {
         $presignedRequest = new class {
             public function getUri() {
@@ -144,10 +144,10 @@ class S3DriverTest extends \PHPUnit\Framework\TestCase
            ->andReturn($presignedRequest);
 
         $driver = $this->getDriver();
-        $this->assertEquals("https://presigned-url", $driver->getObjectAuthenticatedURL("testBucket", "path/to/file", 500));
+        $this->assertEquals("https://presigned-url", $driver->getObjectPresignedURL("testBucket", "path/to/file", 500));
     }
 
-    public function testGetObjectAuthenticatedURLWithEmptyOptionsAddsNoCommandArgs()
+    public function testGetObjectPresignedURLWithEmptyOptionsAddsNoCommandArgs()
     {
         $presignedRequest = new class {
             public function getUri() {
@@ -166,10 +166,10 @@ class S3DriverTest extends \PHPUnit\Framework\TestCase
            ->andReturn($presignedRequest);
 
         $driver = $this->getDriver();
-        $this->assertEquals("https://presigned-url", $driver->getObjectAuthenticatedURL("testBucket", "path/to/file", 500, new GetURLOptions()));
+        $this->assertEquals("https://presigned-url", $driver->getObjectPresignedURL("testBucket", "path/to/file", 500, new GetURLOptions()));
     }
 
-    public function testGetObjectAuthenticatedURLWithContentDispositionSetsResponseContentDisposition()
+    public function testGetObjectPresignedURLWithContentDispositionSetsResponseContentDisposition()
     {
         $presignedRequest = new class {
             public function getUri() {
@@ -196,7 +196,7 @@ class S3DriverTest extends \PHPUnit\Framework\TestCase
         $options->setContentDisposition('attachment; filename="file.pdf"');
 
         $driver = $this->getDriver();
-        $this->assertEquals("https://presigned-url", $driver->getObjectAuthenticatedURL("testBucket", "path/to/file", 500, $options));
+        $this->assertEquals("https://presigned-url", $driver->getObjectPresignedURL("testBucket", "path/to/file", 500, $options));
     }
 
     /**

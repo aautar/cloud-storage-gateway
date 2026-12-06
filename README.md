@@ -61,13 +61,13 @@ try {
     echo $info->getContentType(), ' ', $info->getContentLength();
 
     // Presigned URLs (default lifetime: 300 seconds)
-    $downloadUrl = $gateway->getObjectAuthenticatedURL('my-bucket', 'reports/report.pdf', 600);
+    $downloadUrl = $gateway->getObjectPresignedURL('my-bucket', 'reports/report.pdf', 600);
     $uploadUrl   = $gateway->getPutObjectPresignedURL('my-bucket', 'uploads/new.png');
 
     // Presigned download URL that makes the browser save the file under a given name
     $options = new GetURLOptions();
     $options->setContentDisposition('attachment; filename="Q3 report.pdf"');
-    $attachmentUrl = $gateway->getObjectAuthenticatedURL('my-bucket', 'reports/report.pdf', 600, $options);
+    $attachmentUrl = $gateway->getObjectPresignedURL('my-bucket', 'reports/report.pdf', 600, $options);
 
     // Copy and delete
     $gateway->copyObject('my-bucket', 'reports/report.pdf', 'archive-bucket', 'reports/report.pdf');
@@ -87,7 +87,7 @@ All methods are available on `Gateway` (and on every `Driver`).
 | `getObjectInfo($bucket, $key)` | `?ObjectInfo` | `null` if the object doesn't exist |
 | `getObjectAsString($bucket, $key)` | `?string` | `null` if the object doesn't exist |
 | `getObjectAsFile($bucket, $key, $saveToFile)` | `bool` | `false` if the object doesn't exist |
-| `getObjectAuthenticatedURL($bucket, $key, $lifetimeSec = 300, ?GetURLOptions $options = null)` | `string` | Time-limited URL for downloading a private object; see [GetURLOptions](#geturloptions) |
+| `getObjectPresignedURL($bucket, $key, $lifetimeSec = 300, ?GetURLOptions $options = null)` | `string` | Time-limited URL for downloading a private object; see [GetURLOptions](#geturloptions) |
 | `getPutObjectPresignedURL($bucket, $key, $lifetimeSec = 300)` | `string` | Time-limited URL a client can `PUT` to directly |
 | `buildObjectURL($bucket, $key)` | `string` | Unsigned URL; only works for public objects |
 | `putObjectFromString($data, $bucket, $key, $contentType = null, $isPublic = false)` | `bool` | Private by default |
@@ -95,13 +95,15 @@ All methods are available on `Gateway` (and on every `Driver`).
 | `copyObject($fromBucket, $fromKey, $toBucket, $toKey)` | `bool` | |
 | `deleteObject($bucket, $key)` | `bool` | |
 
+`getObjectPresignedURL()` was called `getObjectAuthenticatedURL()` before 3.0. `Gateway` still has `getObjectAuthenticatedURL()` as a deprecated alias, which will be removed in the next major version. `Driver` implementations must use the new name.
+
 ### Errors
 
 A missing object is reported through the return value (`null` / `false`), as noted above. Any other provider failure is thrown as `CloudStorageGateway\DriverException`; its code is the provider's HTTP status code and the underlying SDK exception is chained as the previous exception.
 
 ### GetURLOptions
 
-`getObjectAuthenticatedURL()` takes an optional `GetURLOptions` to change the response returned when the URL is fetched:
+`getObjectPresignedURL()` takes an optional `GetURLOptions` to change the response returned when the URL is fetched:
 
 | Method | Notes |
 |--------|-------|
@@ -148,7 +150,7 @@ class MyStorageDriver implements Driver
 $gateway = new Gateway(new MyStorageDriver(/* ... */));
 ```
 
-Drivers should follow the same conventions as `S3Driver`: return `null` / `false` for a missing object, wrap other provider errors in `DriverException`, and apply any options set on a `GetURLOptions` passed to `getObjectAuthenticatedURL()`.
+Drivers should follow the same conventions as `S3Driver`: return `null` / `false` for a missing object, wrap other provider errors in `DriverException`, and apply any options set on a `GetURLOptions` passed to `getObjectPresignedURL()`.
 
 ## Running tests
 
