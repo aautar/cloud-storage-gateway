@@ -2,6 +2,8 @@
 
 namespace CloudStorageGateway;
 
+use InvalidArgumentException;
+
 class GetURLOptions
 {
     /**
@@ -31,8 +33,17 @@ class GetURLOptions
      */
     protected ?string $contentType = null;
 
+    /**
+     * @param string $contentDisposition
+     *
+     * @throws InvalidArgumentException if $contentDisposition is empty or whitespace-only
+     */
     public function setContentDisposition(string $contentDisposition): void
     {
+        if(trim($contentDisposition) === '') {
+            throw new InvalidArgumentException("Invalid Content Disposition: must not be empty string");
+        }
+
         $this->contentDisposition = $contentDisposition;
     }
 
@@ -41,8 +52,17 @@ class GetURLOptions
         return $this->contentDisposition;
     }
 
+    /**
+     * @param string $contentType
+     *
+     * @throws InvalidArgumentException if $contentType is empty or whitespace-only
+     */
     public function setContentType(string $contentType): void
     {
+        if(trim($contentType) === '') {
+            throw new InvalidArgumentException("Invalid Content Type: must not be empty string");
+        }
+
         $this->contentType = $contentType;
     }
 

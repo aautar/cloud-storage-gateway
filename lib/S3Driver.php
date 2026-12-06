@@ -149,12 +149,12 @@ class S3Driver implements Driver
 
         if($options) {
             $contentDispositionOverride = $options->getContentDisposition();
-            if($contentDispositionOverride !== null && $contentDispositionOverride !== '') {
+            if($contentDispositionOverride !== null) {
                 $additionalCommandArgs["ResponseContentDisposition"] = $options->getContentDisposition();
             }
 
             $contentTypeOverride = $options->getContentType();
-            if($contentTypeOverride !== null && $contentTypeOverride !== '') {
+            if($contentTypeOverride !== null) {
                 $additionalCommandArgs["ResponseContentType"] = $options->getContentType();
             }
         }
