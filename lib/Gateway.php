@@ -43,9 +43,9 @@ class Gateway
     /**
      * @throws DriverException
      */
-    public function getObjectAuthenticatedURL(string $bucket, string $key, int $lifetimeSec=300): string
+    public function getObjectAuthenticatedURL(string $bucket, string $key, int $lifetimeSec=300, ?GetURLOptions $options = null): string
     {
-        return $this->driver->getObjectAuthenticatedURL($bucket, $key, $lifetimeSec);
+        return $this->driver->getObjectAuthenticatedURL($bucket, $key, $lifetimeSec, $options);
     }
 
     /**

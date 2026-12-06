@@ -7,6 +7,7 @@ use Aws\Command;
 use Aws\S3\S3Client;
 use Aws\S3\Exception\S3Exception;
 use CloudStorageGateway\DriverException;
+use CloudStorageGateway\GetURLOptions;
 use CloudStorageGateway\ObjectInfo;
 use GuzzleHttp\Psr7\Response;
 use CloudStorageGateway\S3Driver;
@@ -121,6 +122,81 @@ class S3DriverTest extends \PHPUnit\Framework\TestCase
         $driver = $this->getDriver();
         $this->assertEquals("https://presigned-url", $driver->getPutObjectPresignedURL("testBucket", "path/to/file", 500));
 
+    }
+
+    public function testGetObjectAuthenticatedURLWithoutOptionsReturnsPresignedURL()
+    {
+        $presignedRequest = new class {
+            public function getUri() {
+                return "https://presigned-url";
+            }
+        };
+
+        $this->s3ClientMock
+           ->shouldReceive('getCommand')
+           ->once()
+           ->with("GetObject", ['Bucket' => "testBucket", "Key" => "path/to/file"]);
+
+        $this->s3ClientMock
+           ->shouldReceive('createPresignedRequest')
+           ->once()
+           ->with(m::any(), "+500 seconds")
+           ->andReturn($presignedRequest);
+
+        $driver = $this->getDriver();
+        $this->assertEquals("https://presigned-url", $driver->getObjectAuthenticatedURL("testBucket", "path/to/file", 500));
+    }
+
+    public function testGetObjectAuthenticatedURLWithEmptyOptionsAddsNoCommandArgs()
+    {
+        $presignedRequest = new class {
+            public function getUri() {
+                return "https://presigned-url";
+            }
+        };
+
+        $this->s3ClientMock
+           ->shouldReceive('getCommand')
+           ->once()
+           ->with("GetObject", ['Bucket' => "testBucket", "Key" => "path/to/file"]);
+
+        $this->s3ClientMock
+           ->shouldReceive('createPresignedRequest')
+           ->once()
+           ->andReturn($presignedRequest);
+
+        $driver = $this->getDriver();
+        $this->assertEquals("https://presigned-url", $driver->getObjectAuthenticatedURL("testBucket", "path/to/file", 500, new GetURLOptions()));
+    }
+
+    public function testGetObjectAuthenticatedURLWithContentDispositionSetsResponseContentDisposition()
+    {
+        $presignedRequest = new class {
+            public function getUri() {
+                return "https://presigned-url";
+            }
+        };
+
+        $this->s3ClientMock
+           ->shouldReceive('getCommand')
+           ->once()
+           ->with("GetObject", [
+               "ResponseContentDisposition" => 'attachment; filename="file.pdf"',
+               'Bucket' => "testBucket",
+               "Key" => "path/to/file"
+           ]);
+
+        $this->s3ClientMock
+           ->shouldReceive('createPresignedRequest')
+           ->once()
+           ->with(m::any(), "+500 seconds")
+           ->andReturn($presignedRequest);
+
+        $options = new GetURLOptions();
+        $options->setContentDisposition('attachment; filename="file.pdf"');
+
+        $driver = $this->getDriver();
+        $this->assertEquals("https://presigned-url", $driver->getObjectAuthenticatedURL("testBucket", "path/to/file", 500, $options));
     }
 
     /**

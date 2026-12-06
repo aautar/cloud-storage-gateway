@@ -14,12 +14,12 @@ class S3Driver implements Driver
     /**
      * @throws DriverException
      */
-    protected function createPresignedRequest(string $command, string $bucket, string $key, int $lifetimeSec=300): string
+    protected function createPresignedRequest(string $command, string $bucket, string $key, int $lifetimeSec=300, array $additionalCommandArgs = []): string
     {
-        $cmd = $this->s3Client->getCommand($command, [
+        $cmd = $this->s3Client->getCommand($command, array_merge($additionalCommandArgs, [
             'Bucket' => $bucket,
             'Key'    => $key
-        ]);
+        ]));
 
         try {
             $req = $this->s3Client->createPresignedRequest($cmd, "+{$lifetimeSec} seconds");
@@ -143,9 +143,18 @@ class S3Driver implements Driver
     /**
      * @throws DriverException
      */
-    public function getObjectAuthenticatedURL(string $bucket, string $key, int $lifetimeSec=300): string
+    public function getObjectAuthenticatedURL(string $bucket, string $key, int $lifetimeSec=300, ?GetURLOptions $options = null): string
     {
-        return $this->createPresignedRequest('GetObject', $bucket, $key, $lifetimeSec);
+        $additionalCommandArgs = [];
+
+        if($options) {
+            $cd = $options->getContentDisposition();
+            if($cd !== null && $cd !== '') {
+                $additionalCommandArgs["ResponseContentDisposition"] = $options->getContentDisposition();
+            }
+        }
+
+        return $this->createPresignedRequest('GetObject', $bucket, $key, $lifetimeSec, $additionalCommandArgs);
     }
 
     /**
